@@ -10,31 +10,28 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
-	"github.com/go-waitfor/waitfor"
-	"github.com/go-waitfor/waitfor-fs"
+	"github.com/go-waitfor/waitfor-fs/v2"
+	"github.com/go-waitfor/waitfor/v2"
 )
 
 func TestUse(t *testing.T) {
-	file, err := os.CreateTemp(os.TempDir(), fmt.Sprintf("waitfor_TestUse_%d.txt", time.Now().Nanosecond()))
+	runner, err := waitfor.New(fs.Use())
+	require.NoError(t, err)
+	assert.Equal(t, []string{"file"}, runner.Resources().List())
 
-	if err != nil {
-		t.Error(err)
-	}
+	dir := t.TempDir()
+	name := filepath.Join(dir, "ready")
+	locations := []string{"file://" + dir, "file://" + name}
+	results, err := runner.Check(t.Context(), locations, waitfor.WithAttempts(1))
+	require.ErrorIs(t, err, waitfor.ErrWait)
+	require.Len(t, results, 2)
+	assert.NoError(t, results[0].Err)
+	assert.ErrorIs(t, results[1].Err, os.ErrNotExist)
 
-	fileName := file.Name()
-
-	defer file.Close()
-	defer os.Remove(fileName)
-
-	w := waitfor.New(fs.Use())
-
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
-
-	err = w.Test(ctx, []string{"file://" + fileName})
-
-	assert.NoError(t, err)
+	require.NoError(t, os.WriteFile(name, nil, 0600))
+	require.NoError(t, runner.Test(t.Context(), locations, waitfor.WithAttempts(1)))
 }
 
 func TestFile(t *testing.T) {
@@ -85,7 +82,7 @@ func TestFile_FileNotExists(t *testing.T) {
 func TestFile_MissedURL(t *testing.T) {
 	_, err := fs.New(nil)
 
-	assert.Error(t, err)
+	assert.ErrorIs(t, err, waitfor.ErrInvalidArgument)
 }
 
 func TestFile_ContextCanceled(t *testing.T) {

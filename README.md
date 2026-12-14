@@ -16,8 +16,12 @@ File system resource readiness assertion library for Go. This library extends th
 
 ## Installation
 
+Version 2 requires Go 1.26 or later. When migrating, add `/v2` to both
+module imports and handle the error returned by `waitfor.New`. Existing v1
+applications can keep their original module paths and versions.
+
 ```bash
-go get github.com/go-waitfor/waitfor-fs
+go get github.com/go-waitfor/waitfor-fs/v2
 ```
 
 ## Quick Start
@@ -30,16 +34,19 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/go-waitfor/waitfor"
-	fs "github.com/go-waitfor/waitfor-fs"
+	"github.com/go-waitfor/waitfor/v2"
+	fs "github.com/go-waitfor/waitfor-fs/v2"
 )
 
 func main() {
 	// Create a waitfor runner with file system support
-	runner := waitfor.New(fs.Use())
+	runner, err := waitfor.New(fs.Use())
+	if err != nil {
+		panic(err)
+	}
 
 	// Wait for files and directories to exist
-	err := runner.Test(
+	err = runner.Test(
 		context.Background(),
 		[]string{"file://./my-file.txt", "file://./my-dir/"},
 		waitfor.WithAttempts(5),
@@ -72,18 +79,21 @@ import (
 	"context"
 	"time"
 
-	"github.com/go-waitfor/waitfor"
-	fs "github.com/go-waitfor/waitfor-fs"
+	"github.com/go-waitfor/waitfor/v2"
+	fs "github.com/go-waitfor/waitfor-fs/v2"
 )
 
 func main() {
-	runner := waitfor.New(fs.Use())
-	
+	runner, err := waitfor.New(fs.Use())
+	if err != nil {
+		panic(err)
+	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
 	// Wait for a configuration file to be created
-	err := runner.Test(ctx, []string{"file://./config.json"})
+	err = runner.Test(ctx, []string{"file://./config.json"})
 	if err != nil {
 		panic(err)
 	}
@@ -99,17 +109,20 @@ import (
 	"context"
 	"time"
 
-	"github.com/go-waitfor/waitfor"
-	fs "github.com/go-waitfor/waitfor-fs"
+	"github.com/go-waitfor/waitfor/v2"
+	fs "github.com/go-waitfor/waitfor-fs/v2"
 )
 
 func main() {
-	runner := waitfor.New(fs.Use())
-	
+	runner, err := waitfor.New(fs.Use())
+	if err != nil {
+		panic(err)
+	}
+
 	ctx := context.Background()
-	
+
 	// Wait for multiple files with custom retry configuration
-	err := runner.Test(
+	err = runner.Test(
 		ctx,
 		[]string{
 			"file://./data/input.csv",
@@ -117,9 +130,9 @@ func main() {
 			"file://./logs/",
 		},
 		waitfor.WithAttempts(10),
-		waitfor.WithDelay(2*time.Second),
+		waitfor.WithInterval(2*time.Second),
 	)
-	
+
 	if err != nil {
 		panic(err)
 	}
@@ -135,7 +148,7 @@ import (
 	"context"
 	"net/url"
 
-	fs "github.com/go-waitfor/waitfor-fs"
+	fs "github.com/go-waitfor/waitfor-fs/v2"
 )
 
 func main() {
@@ -175,7 +188,7 @@ Creates a new file system resource from a URL. The URL must use the `file` schem
 
 **Returns:**
 - A `waitfor.Resource` that can be used to test file existence
-- An error if the URL is invalid or nil
+- An error wrapping `waitfor.ErrInvalidArgument` if the URL is nil
 
 ### `func (*File) Test(ctx context.Context) error`
 
@@ -193,13 +206,9 @@ Tests whether the file or directory exists. This method is called by the waitfor
 This library is part of the [waitfor](https://github.com/go-waitfor/waitfor) ecosystem, which provides a unified framework for waiting on various types of resources to become ready. Other available waitfor plugins include:
 
 - HTTP endpoints
-- Database connections  
+- Database connections
 - Network services
 - And more...
-
-## Requirements
-
-- Go 1.23 or later
 
 ## License
 

@@ -7,7 +7,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/go-waitfor/waitfor"
+	"github.com/go-waitfor/waitfor/v2"
 )
 
 const Scheme = "file"
